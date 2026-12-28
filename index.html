@@ -76,9 +76,9 @@
 
   <!-- Announcement Bar -->
   <div class="bg-olive text-cream text-xs sm:text-sm py-2 px-4 text-center">
-    <span class="font-medium">شحن مجاني للطلبات فوق 750 ج.م داخل مصر</span>
+    <span id="topShippingText" class="font-medium">شحن مجاني للطلبات فوق 750 ج.م داخل مصر</span>
     <span class="mx-2 text-amberGold-light">•</span>
-    <span>كود الخصم: <button type="button" id="copyCouponBtn" class="underline decoration-amberGold-light hover:text-amberGold-light font-bold cursor-pointer">HARIR10</button> لخصم 10% على أول طلب</span>
+    <span id="topCouponWrap">كود الخصم: <button type="button" id="copyCouponBtn" class="underline decoration-amberGold-light hover:text-amberGold-light font-bold cursor-pointer">HARIR10</button> <span id="topCouponPct">لخصم 10% على أول طلب</span></span>
   </div>
 
   <!-- Header -->
@@ -427,7 +427,7 @@
           <li>الشحن لجميع محافظات مصر</li>
           <li>الدفع عند الاستلام أو إنستاباي</li>
           <li>استبدال واسترجاع خلال 14 يوماً</li>
-          <li>واتساب المتجر: <a href="https://wa.me/201503131299" target="_blank" rel="noopener" class="underline hover:text-amberGold-light" dir="ltr">01503131299</a></li>
+          <li>واتساب المتجر: <a id="footerWaLink" href="https://wa.me/201503131299" target="_blank" rel="noopener" class="underline hover:text-amberGold-light" dir="ltr">01503131299</a></li>
         </ul>
       </div>
       <div>
@@ -482,7 +482,7 @@
             <span id="cartSubtotal">0 ج.م</span>
           </div>
           <div id="discountRow" class="hidden flex justify-between text-emerald-700 font-medium">
-            <span>خصم الكوبون (10%)</span>
+            <span id="discountLabelText">خصم الكوبون (10%)</span>
             <span id="cartDiscount">-0 ج.م</span>
           </div>
           <div class="flex justify-between text-muted">
@@ -538,7 +538,7 @@
   </div>
 
   <!-- Floating WhatsApp Button -->
-  <a href="https://wa.me/201503131299?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D8%AA%D8%AC%D8%B1%20%D8%AD%D8%B1%D9%8A%D8%B1%D9%8A%D9%87%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1" target="_blank" rel="noopener" aria-label="تواصل عبر واتساب" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-xl hover:bg-emerald-700 transition">
+  <a id="floatingWaBtn" href="https://wa.me/201503131299?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D8%AA%D8%AC%D8%B1%20%D8%AD%D8%B1%D9%8A%D8%B1%D9%8A%D9%87%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1" target="_blank" rel="noopener" aria-label="تواصل عبر واتساب" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-xl hover:bg-emerald-700 transition">
     <i data-lucide="message-circle" class="w-5 h-5"></i>
     <span class="hidden sm:inline">اطلبي عبر واتساب</span>
   </a>
@@ -1162,10 +1162,13 @@
 
     const CATEGORIES = ["الكل", "عناية بالشعر", "زيوت وبشرة", "عناية بالجسم", "عطور ومخمريات"];
     const NEEDS = ["الكل", "تكثيف وتقوية الشعر", "منع القشرة والشيب", "تفتيح وترطيب", "تعطير وثبات"];
-    const FREE_SHIPPING_THRESHOLD = 750;
-    const SHIPPING_FEE = 60;
-    const COUPON_CODE = "HARIR10";
-    const WHATSAPP_NUMBER = "201503131299";
+    let FREE_SHIPPING_THRESHOLD = 750;
+    let SHIPPING_FEE = 60;
+    let COUPON_CODE = "HARIR10";
+    let DISCOUNT_PERCENT = 10;
+    let COUPON_ENABLED = true;
+    let PAY_NUMBER = "01503131299";
+    let WHATSAPP_NUMBER = "201503131299";
     // رابط قاعدة بيانات Google Sheets + إرسال تيليجرام الآمن (من غير كشف التوكن في الصفحة)
     const API_URL = "https://script.google.com/macros/s/AKfycbyBmAV0mGHhTKsEfktek1J7VWwmhsaIaeoxWC7xPO3jcvixWYIJgC_dpY5_emjMk7Y/exec";
 
@@ -1394,7 +1397,7 @@
 
     function getCartTotals() {
       const subtotal = state.cart.reduce((s, i) => s + i.price * i.qty, 0);
-      const discount = state.couponApplied ? Math.round(subtotal * 0.1) : 0;
+      const discount = (state.couponApplied && COUPON_ENABLED) ? Math.round(subtotal * (DISCOUNT_PERCENT / 100)) : 0;
       const afterDiscount = subtotal - discount;
       const shipping = subtotal === 0 || afterDiscount >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
       const total = afterDiscount + shipping;
@@ -1680,10 +1683,10 @@
           <div>
             <label class="block text-xs font-bold text-olive mb-1">كود الخصم (لأول طلب فقط)</label>
             <div class="flex gap-2">
-              <input type="text" id="chkCouponInput" value="${initialCouponVal}" placeholder="HARIR10" class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-sand text-xs focus:outline-none focus:border-amberGold" />
+              <input type="text" id="chkCouponInput" value="${initialCouponVal}" placeholder="${COUPON_ENABLED ? COUPON_CODE : ""}" class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-sand text-xs focus:outline-none focus:border-amberGold" />
               <button type="button" id="chkApplyCouponBtn" class="px-4 py-2 rounded-xl bg-sand text-olive text-xs font-bold hover:bg-amberGold hover:text-white transition whitespace-nowrap">تحقق وتطبيق</button>
             </div>
-            <p id="chkCouponMsg" class="text-[11px] mt-1 ${state.couponApplied ? "text-emerald-700 font-bold" : "text-muted"}">${state.couponApplied ? "اكتبي رقم موبايلك واضغطي «تحقق وتطبيق» — أو سيتم التحقق تلقائياً عند تأكيد الطلب." : "خصم 10% يُفعّل مرة واحدة فقط لكل رقم تليفون."}</p>
+            <p id="chkCouponMsg" class="text-[11px] mt-1 ${state.couponApplied ? "text-emerald-700 font-bold" : "text-muted"}">${state.couponApplied ? "اكتبي رقم موبايلك واضغطي «تحقق وتطبيق» — أو سيتم التحقق تلقائياً عند تأكيد الطلب." : (COUPON_ENABLED ? `خصم ${DISCOUNT_PERCENT}% يُفعّل مرة واحدة فقط لكل رقم تليفون.` : "لا يوجد كود خصم مفعّل حالياً.")}</p>
           </div>
           <div>
             <label class="block text-xs font-bold text-olive mb-1.5">طريقة الدفع</label>
@@ -1701,7 +1704,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <span class="text-[11px] text-emerald-800 block">حوّلي على رقم المحفظة أو إنستاباي:</span>
-                  <strong dir="ltr" class="text-base text-olive tracking-wide select-all">01503131299</strong>
+                  <strong dir="ltr" class="text-base text-olive tracking-wide select-all">${PAY_NUMBER}</strong>
                 </div>
                 <button type="button" id="copyPayNumBtn" class="px-3.5 py-2 rounded-full bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 transition inline-flex items-center gap-1 shrink-0">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
@@ -1754,7 +1757,7 @@
         });
       });
       document.getElementById("copyPayNumBtn")?.addEventListener("click", async () => {
-        const payNum = "01503131299";
+        const payNum = PAY_NUMBER;
         try {
           await navigator.clipboard.writeText(payNum);
         } catch (err) {
@@ -1781,10 +1784,17 @@
           updateCheckoutTotalsUI();
           return;
         }
+        if (!COUPON_ENABLED) {
+          state.couponApplied = false;
+          msgEl.className = "text-[11px] mt-1 text-amber-700 font-bold";
+          msgEl.textContent = "كود الخصم غير مفعّل حالياً.";
+          updateCheckoutTotalsUI();
+          return;
+        }
         if (code !== COUPON_CODE) {
           state.couponApplied = false;
           msgEl.className = "text-[11px] mt-1 text-amber-700 font-bold";
-          msgEl.textContent = "كود الخصم غير صحيح، جربي HARIR10.";
+          msgEl.textContent = `كود الخصم غير صحيح، جربي ${COUPON_CODE}.`;
           updateCheckoutTotalsUI();
           return;
         }
@@ -1894,13 +1904,13 @@
           `الموبايل: ${phone}`,
           `المحافظة: ${gov}`,
           `العنوان: ${address}`,
-          ...(isInstaPay ? [`طريقة الدفع: ${payLabel}`, `حوّلت من: ${transferSender || "مرفق بالإيصال"}`, `ملاحظة: مرفق صورة إيصال التحويل للرقم 01503131299`] : [`طريقة الدفع: ${payLabel}`]),
+          ...(isInstaPay ? [`طريقة الدفع: ${payLabel}`, `حوّلت من: ${transferSender || "مرفق بالإيصال"}`, `ملاحظة: مرفق صورة إيصال التحويل للرقم ${PAY_NUMBER}`] : [`طريقة الدفع: ${payLabel}`]),
           ``,
           `المنتجات:`,
           itemsText,
           ``,
           `المجموع الفرعي: ${formatPrice(totals.subtotal)}`,
-          ...(serverCouponApplied && serverDiscount > 0 ? [`خصم الكوبون (10%): -${formatPrice(serverDiscount)}`] : []),
+          ...(serverCouponApplied && serverDiscount > 0 ? [`خصم الكوبون (${DISCOUNT_PERCENT}%): -${formatPrice(serverDiscount)}`] : []),
           `الشحن: ${totals.shipping === 0 ? "مجاني" : formatPrice(totals.shipping)}`,
           `الإجمالي النهائي: ${formatPrice(serverTotal)}`
         ].join("\n");
@@ -1933,7 +1943,7 @@
             <p class="text-sm text-muted mb-2">رقم الطلب: <strong class="text-olive">${orderNum}</strong></p>
             ${statusNote}
             ${couponRejectedNote}
-            ${isInstaPay ? `<div class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 max-w-sm mx-auto mb-4 leading-relaxed"><strong>بانتظار مراجعة التحويل:</strong> ابعتي سكرين شوت الإيصال للرقم <strong dir="ltr">01503131299</strong> على واتساب برقم الطلب <strong>${orderNum}</strong> لتأكيد الشحن فوراً.</div>` : ``}
+            ${isInstaPay ? `<div class="text-xs text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 max-w-sm mx-auto mb-4 leading-relaxed"><strong>بانتظار مراجعة التحويل:</strong> ابعتي سكرين شوت الإيصال للرقم <strong dir="ltr">${PAY_NUMBER}</strong> على واتساب برقم الطلب <strong>${orderNum}</strong> لتأكيد الشحن فوراً.</div>` : ``}
             <p class="text-xs text-muted leading-relaxed max-w-sm mx-auto mb-6">سنتواصل معك قريباً لتأكيد التوصيل على الرقم ${phone}.</p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button type="button" id="doneOrderBtn" class="w-full sm:w-auto px-6 py-3 rounded-full bg-olive text-cream text-sm font-bold hover:bg-amberGold transition">العودة للمتجر</button>
@@ -2059,12 +2069,16 @@
 
     document.getElementById("applyCouponBtn").addEventListener("click", () => {
       const code = document.getElementById("couponInput").value.trim().toUpperCase();
-      if (code === COUPON_CODE) {
+      if (!COUPON_ENABLED) {
+        state.couponApplied = false;
+        renderCart();
+        showToast("كود الخصم غير مفعّل حالياً", "alert-circle");
+      } else if (code === COUPON_CODE) {
         state.couponApplied = true;
         renderCart();
-        showToast("تم تجهيز كود HARIR10 — سيتم التحقق برقم التليفون عند إتمام الطلب");
+        showToast(`تم تجهيز كود ${COUPON_CODE} — سيتم التحقق برقم التليفون عند إتمام الطلب`);
       } else {
-        showToast("كود الخصم غير صحيح، جربي HARIR10", "alert-circle");
+        showToast(`كود الخصم غير صحيح، جربي ${COUPON_CODE}`, "alert-circle");
       }
     });
 
@@ -2121,12 +2135,78 @@
       return u;
     }
 
+
+    function normalizeWaNumber(phone) {
+      let d = String(phone || "").replace(/\D/g, "");
+      if (d.startsWith("01") && d.length === 11) return "2" + d;
+      if (d.startsWith("0020")) return d.slice(2);
+      if (d.startsWith("20") && d.length === 12) return d;
+      return d || WHATSAPP_NUMBER;
+    }
+
+    function applyStoreSettings(s) {
+      if (!s || typeof s !== "object") return;
+      if (Number(s.shippingFee) >= 0 && s.shippingFee !== "" && s.shippingFee !== null && s.shippingFee !== undefined) {
+        SHIPPING_FEE = Number(s.shippingFee);
+      }
+      if (Number(s.freeShippingThreshold) >= 0 && s.freeShippingThreshold !== "" && s.freeShippingThreshold !== null && s.freeShippingThreshold !== undefined) {
+        FREE_SHIPPING_THRESHOLD = Number(s.freeShippingThreshold);
+      }
+      if (String(s.couponCode || "").trim()) {
+        COUPON_CODE = String(s.couponCode).trim().toUpperCase();
+      }
+      if (Number(s.discountPercent) >= 0 && s.discountPercent !== "" && s.discountPercent !== null && s.discountPercent !== undefined) {
+        DISCOUNT_PERCENT = Number(s.discountPercent);
+      }
+      if (s.couponEnabled !== undefined && s.couponEnabled !== "") {
+        const ce = String(s.couponEnabled).trim().toLowerCase();
+        COUPON_ENABLED = !(ce === "لا" || ce === "no" || ce === "false" || ce === "0");
+      }
+      if (String(s.phone || "").trim()) {
+        PAY_NUMBER = String(s.phone).trim();
+        WHATSAPP_NUMBER = normalizeWaNumber(PAY_NUMBER);
+      }
+
+      // Refresh visible UI text immediately
+      const topShip = document.getElementById("topShippingText");
+      if (topShip) {
+        topShip.textContent = FREE_SHIPPING_THRESHOLD > 0
+          ? `شحن مجاني للطلبات فوق ${formatPrice(FREE_SHIPPING_THRESHOLD)} داخل مصر`
+          : `شحن مجاني على جميع الطلبات داخل مصر`;
+      }
+      const topCouponWrap = document.getElementById("topCouponWrap");
+      const copyBtn = document.getElementById("copyCouponBtn");
+      const topPct = document.getElementById("topCouponPct");
+      if (topCouponWrap) topCouponWrap.classList.toggle("hidden", !COUPON_ENABLED);
+      if (copyBtn) copyBtn.textContent = COUPON_CODE;
+      if (topPct) topPct.textContent = `لخصم ${DISCOUNT_PERCENT}% على أول طلب`;
+
+      const cInput = document.getElementById("couponInput");
+      if (cInput) cInput.placeholder = COUPON_ENABLED ? `كود الخصم (مثال: ${COUPON_CODE})` : "لا يوجد كود خصم حالياً";
+
+      const discLbl = document.getElementById("discountLabelText");
+      if (discLbl) discLbl.textContent = `خصم الكوبون (${DISCOUNT_PERCENT}%)`;
+
+      const fWa = document.getElementById("footerWaLink");
+      if (fWa) {
+        fWa.href = `https://wa.me/${WHATSAPP_NUMBER}`;
+        fWa.textContent = PAY_NUMBER;
+      }
+      const flWa = document.getElementById("floatingWaBtn");
+      if (flWa) {
+        flWa.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("مرحباً متجر حريريه، عندي استفسار")}`;
+      }
+      renderCart();
+    }
+
     async function loadProductsFromSheet() {
       try {
         const resp = await fetch(`${API_URL}?action=getProducts`);
         if (!resp.ok) return;
         const data = await resp.json();
-        if (!data || !data.ok || !Array.isArray(data.products) || data.products.length === 0) return;
+        if (!data || !data.ok) return;
+        if (data.settings) applyStoreSettings(data.settings);
+        if (!Array.isArray(data.products) || data.products.length === 0) return;
 
         const baseById = new Map(DEFAULT_PRODUCTS.map(p => [p.id, p]));
         const fallbackImgByCat = {
